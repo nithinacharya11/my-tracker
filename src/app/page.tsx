@@ -7,7 +7,9 @@ import ScheduleView from "@/components/ScheduleView";
 import SignIn from "@/components/SignIn";
 import TodayView from "@/components/TodayView";
 import TodoView from "@/components/TodoView";
+import FitnessView from "@/components/FitnessView";
 import { Footer, Toast } from "@/components/ui";
+import { StickerPop } from "@/components/vibes";
 import { StoreProvider, useStore } from "@/lib/store";
 
 export default function Page() {
@@ -38,7 +40,7 @@ function App() {
   if (!authReady) {
     return (
       <>
-        <Header showUser={false} />
+        <Header />
         <p className="px-[max(5vw,14px)] py-10 text-mute">Loading…</p>
       </>
     );
@@ -47,7 +49,7 @@ function App() {
   if (!user) {
     return (
       <>
-        <Header showUser={false} />
+        <Header />
         <SignIn />
         <Footer />
       </>
@@ -58,16 +60,18 @@ function App() {
     <>
       <Header />
       <Tabs view={view} />
-      <main className="px-3.5 py-4 sm:px-[max(5vw,16px)] sm:py-8">
+      <main className="px-3 py-3.5 sm:px-[max(5vw,16px)] sm:py-8">
         <div className="mx-auto max-w-[1240px]">
           {view === "today" && <TodayView onEdit={(_k, id) => { setTodoEdit(id); window.location.hash = "todo"; }} />}
           {view === "money" && <MoneyView />}
           {view === "schedule" && <ScheduleView />}
+          {view === "fitness" && <FitnessView />}
           {view === "todo" && <TodoView editId={todoEdit} clearEdit={() => setTodoEdit(null)} />}
         </div>
       </main>
       <Footer />
       <Toast />
+      <StickerPop />
     </>
   );
 }

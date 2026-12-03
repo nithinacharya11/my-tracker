@@ -1,5 +1,5 @@
 -- Full schema for a NEW Supabase project.
--- (If you already ran the original setup, run 001_income_emis.sql instead.)
+-- (If you already ran the original setup, run the numbered migrations instead.)
 -- Run in Supabase: SQL Editor -> New query -> paste -> Run
 
 create table if not exists public.tracker_docs (
@@ -9,7 +9,7 @@ create table if not exists public.tracker_docs (
   updated_at timestamptz not null default now(),
   primary key (user_id, key),
   constraint tracker_docs_key_check
-    check (key in ('expenses','incomes','fixed','events','todos','prefs'))
+    check (key in ('expenses','incomes','fixed','events','todos','workouts','prefs'))
 );
 
 -- Each signed-in person can only see and change their own rows

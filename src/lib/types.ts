@@ -64,10 +64,30 @@ export type Todo = {
   at?: number;
 };
 
+export type WorkoutKind = "Gym" | "Run" | "Walk" | "Cycle" | "Swim" | "Yoga" | "Sport" | "Other";
+
+/** One workout or physical activity. */
+export type Workout = {
+  id: string;
+  date: string;
+  kind: WorkoutKind;
+  /** Duration in minutes (0 = not recorded) */
+  mins: number;
+  /** Distance in km, for runs, walks, rides and swims */
+  km?: number;
+  /** What was trained, e.g. "Chest + triceps" */
+  note: string;
+  at?: number;
+};
+
 export type Prefs = {
   cur: string;
   /** Monthly spending budget (day-to-day expenses only). 0 = none */
   budget: number;
+  /** Workout days per week to aim for. 0 = none */
+  fitGoal: number;
+  /** Stickers and playful messages after actions */
+  vibes: boolean;
 };
 
 export type Data = {
@@ -76,6 +96,7 @@ export type Data = {
   fixed: Fixed[];
   ev: CalEvent[];
   todo: Todo[];
+  fit: Workout[];
   prefs: Prefs;
 };
 
@@ -89,6 +110,7 @@ export const DOC_KEYS: Record<DataKey, string> = {
   fixed: "fixed",
   ev: "events",
   todo: "todos",
+  fit: "workouts",
   prefs: "prefs",
 };
 
@@ -98,7 +120,8 @@ export const EMPTY: Data = {
   fixed: [],
   ev: [],
   todo: [],
-  prefs: { cur: "₹", budget: 0 },
+  fit: [],
+  prefs: { cur: "₹", budget: 0, fitGoal: 0, vibes: true },
 };
 
 export const EXPENSE_CATS: { name: string; shade: string }[] = [
@@ -116,5 +139,7 @@ export const EXPENSE_CATS: { name: string; shade: string }[] = [
 export const INCOME_SOURCES = ["Salary", "Freelance", "Business", "Interest", "Rental", "Gift", "Other"];
 
 export const FIXED_KINDS: FixedKind[] = ["EMI", "Rent", "Subscription", "Insurance", "Bill", "Other"];
+
+export const WORKOUT_KINDS: WorkoutKind[] = ["Gym", "Run", "Walk", "Cycle", "Swim", "Yoga", "Sport", "Other"];
 
 export const CURRENCIES = ["₹", "$", "€", "£"];

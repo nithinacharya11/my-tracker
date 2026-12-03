@@ -5,12 +5,14 @@ import { addDays, fmtDay, toDate, today } from "@/lib/dates";
 import { useStore } from "@/lib/store";
 import type { CalEvent } from "@/lib/types";
 import { EventRow } from "./rows";
-import { FormActions, FormCard } from "./ui";
+import { Empty, FormActions, FormCard } from "./ui";
+import { useVibes } from "./vibes";
 
 const sortEv = (a: CalEvent, b: CalEvent) => (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? ""));
 
 export default function ScheduleView() {
   const { data, add, update, remove } = useStore();
+  const vibe = useVibes();
   const t = today();
   const blank = { title: "", date: t, time: "", end: "", note: "" };
   const [f, setF] = useState(blank);
@@ -21,7 +23,7 @@ export default function ScheduleView() {
   const submit = () => {
     if (!f.title.trim()) return;
     const item = { title: f.title.trim(), date: f.date || t, time: f.time, end: f.end, note: f.note.trim() };
-    if (editId) update("ev", editId, item); else add("ev", item);
+    if (editId) update("ev", editId, item); else { add("ev", item); vibe.eventAdded(); }
     setF({ ...blank, date: f.date });
     setEditId(null);
   };
@@ -42,7 +44,7 @@ export default function ScheduleView() {
         <FormActions editing={!!editId} label="Add to schedule" onCancel={() => { setEditId(null); setF(blank); }} />
       </FormCard>
 
-      <div className="mb-5 grid grid-cols-7 gap-1 sm:gap-1.5">
+      <div className="mb-4 grid grid-cols-7 gap-1 sm:gap-1.5">
         {Array.from({ length: 7 }, (_, i) => {
           const d = addDays(t, i);
           const n = data.ev.filter((e) => e.date === d).length;
@@ -55,8 +57,8 @@ export default function ScheduleView() {
               onClick={() => { setSelDay(on ? null : d); if (!on) setF((x) => ({ ...x, date: d })); }}
               className={`flex cursor-pointer flex-col items-center rounded-xl py-2 leading-tight ${on ? "bg-ink text-bg" : "bg-panel"}`}
             >
-              <small className={`text-[13px] font-medium ${on ? "" : "text-mute"}`}>{i ? toDate(d).toLocaleDateString("en-IN", { weekday: "short" }) : "Today"}</small>
-              <span className="num text-lg sm:text-[22px]">{toDate(d).getDate()}</span>
+              <small className={`text-[12px] font-medium sm:text-[13px] ${on ? "" : "text-mute"}`}>{i ? toDate(d).toLocaleDateString("en-IN", { weekday: "short" }) : "Today"}</small>
+              <span className="num text-base sm:text-[22px]">{toDate(d).getDate()}</span>
               <em className="min-h-[1.2em] text-[11px] not-italic sm:text-[13px]">{n ? `${n} item${n > 1 ? "s" : ""}` : ""}</em>
             </button>
           );
@@ -64,7 +66,7 @@ export default function ScheduleView() {
       </div>
 
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="font-display text-[21px] font-extrabold sm:text-2xl">{selDay ? fmtDay(selDay) : showPast ? "Everything" : "Coming up"}</h2>
+        <h2 className="font-display text-lg font-extrabold sm:text-2xl">{selDay ? fmtDay(selDay) : showPast ? "Everything" : "Coming up"}</h2>
         <button className="btn btn-ghost" onClick={() => (selDay ? setSelDay(null) : setShowPast(!showPast))}>
           {selDay ? "Show all" : showPast ? "Hide past" : "Show past"}
         </button>
@@ -85,7 +87,7 @@ export default function ScheduleView() {
             </div>
           ))
         ) : (
-          <p className="empty">{selDay ? "Nothing planned for this day." : "Nothing coming up. Add an appointment, a birthday or a deadline above."}</p>
+          <Empty sticker={selDay ? "🛋️" : "🌴"}>{selDay ? "Nothing planned for this day. free real estate." : "Nothing coming up. Add an appointment, a birthday or a deadline above."}</Empty>
         )}
       </div>
     </section>

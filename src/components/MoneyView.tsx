@@ -6,7 +6,8 @@ import { fixedActive, fixedEnd, incomeCounts, money, monthSummary, parseAmount, 
 import { useStore } from "@/lib/store";
 import { CURRENCIES, EXPENSE_CATS, FIXED_KINDS, INCOME_SOURCES, type FixedKind } from "@/lib/types";
 import { FixedRow, togglePaid } from "./rows";
-import { DeleteIcon, EditIcon, FormActions, FormCard, IconButton, Meter, Stat } from "./ui";
+import { DeleteIcon, EditIcon, Empty, FormActions, FormCard, IconButton, Meter, Stat } from "./ui";
+import { useVibes } from "./vibes";
 
 type Sub = "overview" | "expenses" | "income" | "fixed";
 const SUBS: { id: Sub; label: string }[] = [
@@ -38,7 +39,7 @@ export default function MoneyView() {
         </div>
         <div className="flex items-center justify-between rounded-2xl bg-panel p-1 md:min-w-[300px]">
           <button className="icon-btn size-10 text-xl" aria-label="Previous month" onClick={() => setYm(addMonths(ym, -1))}>‹</button>
-          <button className="font-display text-[17px] font-extrabold" onClick={() => setYm(thisMonth())} title="Go to this month">
+          <button className="font-display text-base font-extrabold sm:text-[17px]" onClick={() => setYm(thisMonth())} title="Go to this month">
             {fmtMonth(ym)}
           </button>
           <button className="icon-btn size-10 text-xl" aria-label="Next month" onClick={() => setYm(addMonths(ym, 1))}>›</button>
@@ -56,6 +57,7 @@ export default function MoneyView() {
 
 function Overview({ ym, go }: { ym: string; go: (s: Sub) => void }) {
   const { data, setPrefs, update } = useStore();
+  const vibe = useVibes();
   const cur = data.prefs.cur;
   const s = monthSummary(data, ym);
   const budget = data.prefs.budget;
@@ -108,7 +110,7 @@ function Overview({ ym, go }: { ym: string; go: (s: Sub) => void }) {
           )}
           {cats.length ? (
             cats.map(([c, v]) => (
-              <div key={c} className="my-2 grid grid-cols-[5.5em_minmax(0,1fr)_auto] items-center gap-2.5 text-[15px] sm:grid-cols-[7em_minmax(0,1fr)_auto]">
+              <div key={c} className="my-2 grid grid-cols-[5.5em_minmax(0,1fr)_auto] items-center gap-2.5 text-sm sm:text-[15px] sm:grid-cols-[7em_minmax(0,1fr)_auto]">
                 <span>{c}</span>
                 <span className="h-3 overflow-hidden rounded-full bg-line">
                   <i className="block h-full rounded-full" style={{ width: `${s.spent ? (v / s.spent) * 100 : 0}%`, background: shade(c) }} />
@@ -117,7 +119,7 @@ function Overview({ ym, go }: { ym: string; go: (s: Sub) => void }) {
               </div>
             ))
           ) : (
-            <p className="empty">No spending this month yet. <button className="underline" onClick={() => go("expenses")}>Add an expense</button></p>
+            <Empty sticker="🤑">No spending this month yet. who are you?? <button className="underline" onClick={() => go("expenses")}>Add an expense</button></Empty>
           )}
         </div>
 
@@ -126,7 +128,7 @@ function Overview({ ym, go }: { ym: string; go: (s: Sub) => void }) {
           {s.activeFixed.length ? (
             <ul>
               {[...s.activeFixed].sort((a, b) => (a.dueDay ?? 99) - (b.dueDay ?? 99)).map((f) => (
-                <FixedRow key={f.id} f={f} ym={ym} cur={cur} onTogglePaid={() => update("fixed", f.id, { paid: togglePaid(f, ym) })} />
+                <FixedRow key={f.id} f={f} ym={ym} cur={cur} onTogglePaid={() => { vibe.paidToggled(f, ym); update("fixed", f.id, { paid: togglePaid(f, ym) }); }} />
               ))}
             </ul>
           ) : (
@@ -171,6 +173,7 @@ const Legend = ({ c, t }: { c: string; t: string }) => (
 
 function Expenses({ ym }: { ym: string }) {
   const { data, add, update, remove } = useStore();
+  const vibe = useVibes();
   const cur = data.prefs.cur;
   const blank = { amt: "", cat: "Food", note: "", date: today() };
   const [f, setF] = useState(blank);
@@ -180,7 +183,7 @@ function Expenses({ ym }: { ym: string }) {
     const amt = parseAmount(f.amt);
     if (!(amt > 0)) return;
     const item = { amt, cat: f.cat, note: f.note.trim(), date: f.date || today() };
-    if (editId) update("exp", editId, item); else add("exp", item);
+    if (editId) update("exp", editId, item); else { vibe.expenseAdded(item.amt, item.date); add("exp", item); }
     setF({ ...blank, date: f.date, cat: f.cat });
     setEditId(null);
   };
@@ -224,7 +227,7 @@ function Expenses({ ym }: { ym: string }) {
             </div>
           ))
         ) : (
-          <p className="empty">Expenses you add for {fmtMonth(ym)} show up here, grouped by day.</p>
+          <Empty sticker="🧾">Expenses you add for {fmtMonth(ym)} show up here, grouped by day. the receipts don&apos;t lie.</Empty>
         )}
       </div>
     </>
@@ -235,6 +238,7 @@ function Expenses({ ym }: { ym: string }) {
 
 function IncomeTab({ ym }: { ym: string }) {
   const { data, add, update, remove } = useStore();
+  const vibe = useVibes();
   const cur = data.prefs.cur;
   const blank = { amt: "", source: "Salary", note: "", date: today(), recurring: true, endMonth: "" };
   const [f, setF] = useState(blank);
@@ -244,7 +248,7 @@ function IncomeTab({ ym }: { ym: string }) {
     const amt = parseAmount(f.amt);
     if (!(amt > 0)) return;
     const item = { amt, source: f.source, note: f.note.trim(), date: f.date || today(), recurring: f.recurring, endMonth: f.recurring && f.endMonth ? f.endMonth : undefined };
-    if (editId) update("inc", editId, item); else add("inc", item);
+    if (editId) update("inc", editId, item); else { add("inc", item); vibe.incomeAdded(); }
     setF(blank);
     setEditId(null);
   };
@@ -314,6 +318,7 @@ function IncomeTab({ ym }: { ym: string }) {
 
 function FixedTab({ ym }: { ym: string }) {
   const { data, add, update, remove } = useStore();
+  const vibe = useVibes();
   const cur = data.prefs.cur;
   const blank = { name: "", kind: "EMI" as FixedKind, amt: "", dueDay: "", startMonth: thisMonth(), months: "", lender: "" };
   const [f, setF] = useState(blank);
@@ -369,7 +374,7 @@ function FixedTab({ ym }: { ym: string }) {
           <ul>
             {active.map((x) => (
               <FixedRow key={x.id} f={x} ym={ym} cur={cur}
-                onTogglePaid={() => update("fixed", x.id, { paid: togglePaid(x, ym) })}
+                onTogglePaid={() => { vibe.paidToggled(x, ym); update("fixed", x.id, { paid: togglePaid(x, ym) }); }}
                 onEdit={() => edit(x.id)} onDelete={() => remove("fixed", x.id)} />
             ))}
           </ul>

@@ -5,10 +5,13 @@ import { fmtDay, fmtTime, thisMonth, today } from "@/lib/dates";
 import { money, monthSummary } from "@/lib/money";
 import { useStore } from "@/lib/store";
 import { EventRow, FixedRow, TodoRow, togglePaid } from "./rows";
-import { Stat } from "./ui";
+import { Empty, Stat } from "./ui";
+import { useVibes } from "./vibes";
+import { greeting, todayMood } from "@/lib/vibes";
 
 export default function TodayView({ onEdit }: { onEdit: (k: "todo", id: string) => void }) {
   const { data, update, remove } = useStore();
+  const vibe = useVibes();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000);
@@ -32,7 +35,13 @@ export default function TodayView({ onEdit }: { onEdit: (k: "todo", id: string) 
 
   return (
     <section>
-      <div className="mb-5 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      {data.prefs.vibes && (
+        <p className="mb-3 text-sm text-mute" suppressHydrationWarning>
+          <b className="font-display text-base font-extrabold text-ink"><span className="grayscale">{greeting(now.getHours())}</span></b>{" "}
+          <span className="grayscale">{todayMood(open.length, overdue.length)}</span>
+        </p>
+      )}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Stat
           invert
           label="Left this month"
@@ -66,17 +75,17 @@ export default function TodayView({ onEdit }: { onEdit: (k: "todo", id: string) 
           {unpaid.length ? (
             <ul>
               {unpaid.map((f) => (
-                <FixedRow key={f.id} f={f} ym={ym} cur={cur} onTogglePaid={() => update("fixed", f.id, { paid: togglePaid(f, ym) })} />
+                <FixedRow key={f.id} f={f} ym={ym} cur={cur} onTogglePaid={() => { vibe.paidToggled(f, ym); update("fixed", f.id, { paid: togglePaid(f, ym) }); }} />
               ))}
             </ul>
           ) : (
-            <p className="empty">{s.activeFixed.length ? "All EMIs and bills paid for this month." : "No EMIs or bills added yet."}</p>
+            <Empty sticker={s.activeFixed.length ? "🧘" : "🫙"}>{s.activeFixed.length ? "All EMIs and bills paid this month. financially iconic." : "No EMIs or bills added yet."}</Empty>
           )}
         </div>
 
         <div className="card">
           <h3 className="section-title">Today&apos;s schedule</h3>
-          {todaysEvents.length ? todaysEvents.map((e) => <EventRow key={e.id} e={e} />) : <p className="empty">Nothing on the calendar today.</p>}
+          {todaysEvents.length ? todaysEvents.map((e) => <EventRow key={e.id} e={e} />) : <Empty sticker="🛋️">Nothing on the calendar today. rest era.</Empty>}
         </div>
 
         <div className="card md:col-span-2">
@@ -87,14 +96,14 @@ export default function TodayView({ onEdit }: { onEdit: (k: "todo", id: string) 
                 <TodoRow
                   key={x.id}
                   t={x}
-                  onToggle={() => update("todo", x.id, { done: !x.done })}
+                  onToggle={() => { vibe.taskToggled(x); update("todo", x.id, { done: !x.done }); }}
                   onEdit={() => onEdit("todo", x.id)}
                   onDelete={() => remove("todo", x.id)}
                 />
               ))}
             </ul>
           ) : (
-            <p className="empty">Nothing due.{open.length ? ` ${open.length} open task${open.length > 1 ? "s" : ""} without a close deadline.` : ""}</p>
+            <Empty sticker="😌">Nothing due. you&apos;re chilling.{open.length ? ` ${open.length} open task${open.length > 1 ? "s" : ""} without a close deadline.` : ""}</Empty>
           )}
         </div>
       </div>

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "My Tracker",
-  description: "Track expenses, income, EMIs, your schedule and to-dos in one private place.",
+  description: "Track expenses, income, EMIs, your schedule, to-dos and workouts in one private place.",
 };
 
 export const viewport: Viewport = {

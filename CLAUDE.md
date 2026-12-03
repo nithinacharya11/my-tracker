@@ -4,7 +4,7 @@ Notes for Claude Code working in this repo.
 
 ## What this is
 
-**My Tracker**: a personal tracker for money (expenses, income, EMIs and bills), schedule and to-dos.
+**My Tracker**: a personal tracker for money (expenses, income, EMIs and bills), schedule, to-dos and workouts.
 Owner: Nithin P. Live at https://personaltrackerforme.netlify.app (Netlify deploys every push to `main`).
 Open to public sign-ups: every user gets their own private data.
 
@@ -27,7 +27,7 @@ With the Supabase env vars unset, the app runs in **device-only mode** (no auth,
 ## Architecture
 
 - All tracker UI is client-side (`"use client"`). `src/app/page.tsx` wraps everything in `StoreProvider`.
-- Tabs are routed by URL hash (`#today`, `#money`, `#schedule`, `#todo`). Money has sub-tabs held in component state.
+- Tabs are routed by URL hash (`#today`, `#money`, `#schedule`, `#todo`, `#fitness`). Money has sub-tabs held in component state.
 - **State and persistence: `src/lib/store.tsx`**
   - `useStore()` gives `data`, `add`, `update`, `remove` (with undo toast), `replaceList`, `setPrefs`, `user`, `status`.
   - Saves are debounced (500 ms) **per data key**, with at most one upsert in flight per key.
@@ -36,6 +36,7 @@ With the Supabase env vars unset, the app runs in **device-only mode** (no auth,
 - **Database:** single table `tracker_docs (user_id, key, data jsonb)`, one row per user per key. Keys are mapped in `DOC_KEYS` (`src/lib/types.ts`). A CHECK constraint restricts allowed keys.
   - **Adding a new data type** needs: a type plus an entry in `Data`, `EMPTY` and `DOC_KEYS`; handling in `clean()`; a new SQL migration in `supabase/` that extends `tracker_docs_key_check`. Remind the user to run it in the Supabase SQL Editor before deploying.
   - RLS policies restrict rows to `auth.uid() = user_id`. Never weaken them.
+- **Fitness logic** (week summary, streak) lives in `src/lib/fitness.ts`.
 - **Money logic** lives in `src/lib/money.ts` (pure functions): `monthSummary`, `incomeCounts`, `fixedActive`, `remainingInstalments`. Keep calculations there, not in components.
   - Recurring income counts from the month of its `date` until `endMonth`.
   - A fixed payment is active from `startMonth` for `months` months (ongoing if empty). `paid` is a list of `YYYY-MM`.
@@ -45,6 +46,7 @@ With the Supabase env vars unset, the app runs in **device-only mode** (no auth,
 ## Design rules
 
 - **Strictly black and white**: `bg-bg` (#000), `bg-panel` (#111), `bg-panel2`, `border-line`, `text-ink` (#fff), `text-mute`. Greys only, no colours. Emphasis uses white fills, bold or underline. Warnings use stripes or underline, not red.
+- **Vibes** (playful Gen Z touches): lines live in `src/lib/vibes.ts`; `useVibes()` and `<StickerPop>` in `src/components/vibes.tsx`. Small wins show a sticker toast, big ones (all tasks done, streak milestones, goal reached) a full sticker pop. Emoji stickers always get `grayscale` to stay black and white. Users can switch it off (`prefs.vibes`, footer button).
 - Fonts: Red Hat Display (headings and numbers, `font-display` / `.num`) and Red Hat Text (body).
 - Shared classes in `globals.css`: `.card`, `.input`, `.label`, `.btn`, `.btn-primary`, `.btn-ghost`, `.icon-btn`, `.chip`, `.section-title`, `.empty`.
 - **Mobile first.** Check every change at 375 px width: forms are 2-column grids on phones (`FormCard`, with `grid` for 4 columns on desktop), tap targets ≥ 36–44 px, no horizontal scroll.

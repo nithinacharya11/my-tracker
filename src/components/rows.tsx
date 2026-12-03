@@ -8,8 +8,8 @@ import { DeleteIcon, EditIcon, IconButton } from "./ui";
 export function EventRow({ e, onEdit, onDelete }: { e: CalEvent; onEdit?: () => void; onDelete?: () => void }) {
   const past = e.date < today();
   return (
-    <div className={`grid grid-cols-[4.6em_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-3 last:border-0 sm:grid-cols-[6.5em_minmax(0,1fr)_auto] sm:gap-3 ${past ? "opacity-55" : ""}`}>
-      <div className="num whitespace-nowrap text-base leading-tight sm:text-xl">
+    <div className={`grid grid-cols-[4.6em_minmax(0,1fr)_auto] items-start gap-2 border-b border-line py-2.5 last:border-0 sm:grid-cols-[6.5em_minmax(0,1fr)_auto] sm:gap-3 ${past ? "opacity-55" : ""}`}>
+      <div className="num whitespace-nowrap text-[15px] leading-tight sm:text-xl">
         {e.time ? fmtTime(e.time) : "All day"}
         {e.end && <small className="block font-sans text-[13px] font-medium text-mute">to {fmtTime(e.end)}</small>}
       </div>
@@ -34,7 +34,8 @@ export function TodoRow({ t, onToggle, onEdit, onDelete }: { t: Todo; onToggle: 
           type="button"
           onClick={onToggle}
           aria-label={t.done ? "Mark not done" : "Mark done"}
-          className={`size-7 shrink-0 cursor-pointer rounded-[9px] border-2 border-ink text-base leading-none text-bg ${t.done ? "bg-ink" : ""}`}
+          data-on={t.done}
+          className={`tick size-7 shrink-0 cursor-pointer rounded-[9px] border-2 border-ink text-base leading-none text-bg ${t.done ? "bg-ink" : ""}`}
         >
           {t.done ? "✓" : ""}
         </button>
@@ -78,7 +79,8 @@ export function FixedRow({ f, ym, cur, onTogglePaid, onEdit, onDelete }: {
             onClick={onTogglePaid}
             aria-label={paid ? "Mark not paid" : "Mark paid"}
             title={paid ? "Paid" : "Mark as paid"}
-            className={`size-7 shrink-0 cursor-pointer rounded-full border-2 border-ink text-sm leading-none text-bg ${paid ? "bg-ink" : ""}`}
+            data-on={paid}
+            className={`tick size-7 shrink-0 cursor-pointer rounded-full border-2 border-ink text-sm leading-none text-bg ${paid ? "bg-ink" : ""}`}
           >
             {paid ? "✓" : ""}
           </button>

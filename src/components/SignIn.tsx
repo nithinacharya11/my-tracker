@@ -63,11 +63,11 @@ export default function SignIn() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-[420px] px-4 py-10">
+    <section className="mx-auto w-full max-w-[420px] px-4 py-6 sm:py-10">
       <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onLoad={init} />
-      <div className="flex flex-col gap-4 rounded-2xl bg-panel p-6">
-        <h2 className="font-display text-2xl font-extrabold">Sign in</h2>
-        <p className="text-sm text-mute">Track your expenses, income, EMIs, schedule and to-dos. Everything is private to your account.</p>
+      <div className="flex flex-col gap-3 rounded-2xl bg-panel p-5 sm:gap-4 sm:p-6">
+        <h2 className="font-display text-xl font-extrabold sm:text-2xl">Sign in</h2>
+        <p className="text-sm text-mute">Track your expenses, income, EMIs, schedule, to-dos and workouts. Everything is private to your account.</p>
         <div ref={btnRef} className="flex min-h-11 justify-center" />
         {fallback && (
           <button type="button" className="btn border border-[#dadce0] bg-white text-[#1f1f1f] hover:bg-[#f2f2f2]" onClick={redirectSignIn}>

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import type { Priority, Todo } from "@/lib/types";
 import { TodoRow } from "./rows";
-import { FormActions, FormCard } from "./ui";
+import { Empty, FormActions, FormCard } from "./ui";
+import { useVibes } from "./vibes";
 
 const PR: Record<Priority, number> = { h: 0, n: 1, l: 2 };
 const sortTodo = (a: Todo, b: Todo) =>
@@ -12,6 +13,7 @@ const sortTodo = (a: Todo, b: Todo) =>
 
 export default function TodoView({ editId: editReq, clearEdit }: { editId: string | null; clearEdit: () => void }) {
   const { data, add, update, remove, replaceList } = useStore();
+  const vibe = useVibes();
   const blank = { text: "", due: "", pri: "n" as Priority };
   const [f, setF] = useState(blank);
   const [editId, setEditId] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export default function TodoView({ editId: editReq, clearEdit }: { editId: strin
   const submit = () => {
     if (!f.text.trim()) return;
     const item = { text: f.text.trim(), due: f.due, pri: f.pri };
-    if (editId) update("todo", editId, item); else add("todo", { ...item, done: false });
+    if (editId) update("todo", editId, item); else { add("todo", { ...item, done: false }); vibe.taskAdded(); }
     setF(blank);
     setEditId(null);
   };
@@ -73,11 +75,11 @@ export default function TodoView({ editId: editReq, clearEdit }: { editId: strin
         {list.length ? (
           <ul>
             {list.map((t) => (
-              <TodoRow key={t.id} t={t} onToggle={() => update("todo", t.id, { done: !t.done })} onEdit={() => startEdit(t.id)} onDelete={() => remove("todo", t.id)} />
+              <TodoRow key={t.id} t={t} onToggle={() => { vibe.taskToggled(t); update("todo", t.id, { done: !t.done }); }} onEdit={() => startEdit(t.id)} onDelete={() => remove("todo", t.id)} />
             ))}
           </ul>
         ) : (
-          <p className="empty">{filter === "done" ? "Nothing ticked off yet." : "All clear. Add a task above."}</p>
+          filter === "done" ? <Empty sticker="🦥">Nothing ticked off yet. no pressure... (some pressure)</Empty> : <Empty sticker="🧘">All clear. inbox zero energy. Add a task above.</Empty>
         )}
       </div>
     </section>

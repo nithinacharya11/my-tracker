@@ -3,11 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { getSupabase } from "./supabase";
 import { isDate, isMonth, uid } from "./dates";
-import { CURRENCIES, DOC_KEYS, EMPTY, type Data, type DataKey, type ListKey, type Prefs } from "./types";
+import { DELETED, pick } from "./vibes";
+import { CURRENCIES, DOC_KEYS, WORKOUT_KINDS, EMPTY, type Data, type DataKey, type ListKey, type Prefs } from "./types";
 
 type Item<K extends ListKey> = Data[K][number];
 type User = { id: string; email: string };
-type Toast = { msg: string; undo?: () => void } | null;
+type Toast = { msg: string; undo?: () => void; sticker?: string } | null;
+type Pop = { sticker: string; msg: string; key: number } | null;
 
 type Ctx = {
   data: Data;
@@ -21,8 +23,11 @@ type Ctx = {
   setPrefs: (p: Partial<Prefs>) => void;
   signOut: () => Promise<void>;
   toast: Toast;
-  showToast: (msg: string, undo?: () => void) => void;
+  showToast: (msg: string, undo?: () => void, sticker?: string) => void;
   dismissToast: () => void;
+  /** Big full-screen sticker moment */
+  pop: Pop;
+  celebrate: (sticker: string, msg: string) => void;
 };
 
 const StoreCtx = createContext<Ctx | null>(null);
@@ -66,7 +71,18 @@ function clean(raw: Partial<Record<DataKey, unknown>>): Data {
     todo: arr(raw.todo)
       .filter((t) => typeof t.text === "string")
       .map((t) => ({ id: str(t.id) || uid(), text: t.text, due: isDate(t.due) ? t.due : "", pri: ["h", "n", "l"].includes(t.pri) ? t.pri : "n", done: Boolean(t.done), at: num(t.at) })),
-    prefs: { cur: CURRENCIES.includes(str(p.cur)) ? str(p.cur) : "₹", budget: Math.max(0, num(p.budget)) },
+    fit: arr(raw.fit)
+      .filter((w) => isDate(w.date))
+      .map((w) => ({
+        id: str(w.id) || uid(), date: w.date, kind: WORKOUT_KINDS.includes(w.kind) ? w.kind : "Other",
+        mins: Math.max(0, Math.round(num(w.mins))), km: num(w.km) > 0 ? num(w.km) : undefined, note: str(w.note), at: num(w.at),
+      })),
+    prefs: {
+      cur: CURRENCIES.includes(str(p.cur)) ? str(p.cur) : "₹",
+      budget: Math.max(0, num(p.budget)),
+      fitGoal: Math.min(7, Math.max(0, Math.round(num(p.fitGoal)))),
+      vibes: p.vibes !== false,
+    },
   };
 }
 
@@ -81,6 +97,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(!sb);
   const [status, setStatus] = useState<{ text: string; warn?: boolean }>({ text: "Loading…" });
   const [toast, setToast] = useState<Toast>(null);
+  const [pop, setPop] = useState<Pop>(null);
+  const popTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const dataRef = useRef(data);
   const userRef = useRef(user);
@@ -170,10 +188,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /* toast */
   const dismissToast = useCallback(() => { clearTimeout(toastTimer.current); setToast(null); }, []);
-  const showToast = useCallback((msg: string, undo?: () => void) => {
+  const showToast = useCallback((msg: string, undo?: () => void, sticker?: string) => {
     clearTimeout(toastTimer.current);
-    setToast({ msg, undo });
-    toastTimer.current = setTimeout(() => setToast(null), 6000);
+    setToast({ msg, undo, sticker });
+    toastTimer.current = setTimeout(() => setToast(null), undo ? 6000 : 2800);
+  }, []);
+  const celebrate = useCallback((sticker: string, msg: string) => {
+    clearTimeout(popTimer.current);
+    clearTimeout(toastTimer.current);
+    setToast(null);
+    setPop({ sticker, msg, key: Date.now() });
+    popTimer.current = setTimeout(() => setPop(null), 2200);
   }, []);
 
   /* mutations */
@@ -200,7 +225,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const before = dataRef.current[k];
     if (!before.some((x) => x.id === id)) return;
     setList(k, (l) => l.filter((x) => x.id !== id) as typeof l);
-    showToast("Deleted", () => setList(k, () => before));
+    const [sticker, msg] = dataRef.current.prefs.vibes ? pick(DELETED) : [undefined, "Deleted"];
+    showToast(msg, () => setList(k, () => before), sticker);
   }, [setList, showToast]);
 
   const setPrefs = useCallback((p: Partial<Prefs>) => {
@@ -215,7 +241,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [sb]);
 
   return (
-    <StoreCtx.Provider value={{ data, user, authReady, status, add, update, remove, replaceList, setPrefs, signOut, toast, showToast, dismissToast }}>
+    <StoreCtx.Provider value={{ data, user, authReady, status, add, update, remove, replaceList, setPrefs, signOut, toast, showToast, dismissToast, pop, celebrate }}>
       {children}
     </StoreCtx.Provider>
   );
